@@ -11,6 +11,7 @@ export const getRestaurants = async(req: Request, res: Response): Promise<void> 
         const {search, priceRange, rating, location, sort} = req.query;
         //Build query object
         const queryObj:any = {status: "approved"}
+        
         if(search){
             queryObj.$or = [
                 {name:{$regex: search, $options: "i"}},
