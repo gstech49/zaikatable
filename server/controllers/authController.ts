@@ -4,6 +4,7 @@ import { User } from "../models/User.js";
 import bcrypt from "bcrypt"
 import { AuthRequest } from "../middlewares/auth.js";
 
+
 //Helper to generate JWT token
 const generateToken = (id: string) => {
     return jwt.sign({id}, process.env.JWT_SECRET as string, {expiresIn: "30d"})
@@ -36,7 +37,7 @@ export const registerUser = async (req: Request, res: Response): Promise<void>=>
             email,
             password: hashedPassword,
             phone,
-            role,
+            role
         })
         if(user){
             res.status(201).json({
@@ -71,13 +72,13 @@ export const loginUser = async (req: Request, res: Response): Promise<void>=> {
         //Check for user
         const user = await User.findOne({email})
         if(!user){
-            res.status(400).json({message:"Invalid email or password"})
+            res.status(401).json({message:"Invalid email or password"})
             return
         }
         //Check if password matches (user.password is not undefined because we queried it)
         const isMatch = await bcrypt.compare(password, user.password || "")
         if(!isMatch){
-            res.status(400).json({message: "Invalid email or password"})
+            res.status(401).json({message: "Invalid email or password"})
             return
         }
          res.json({
