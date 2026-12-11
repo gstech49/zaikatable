@@ -22,7 +22,9 @@ app.get('/', (req: Request, res: Response) => {
 });
 
 app.use('/api/auth', authRouter)
+
 app.use('/api/restaurants', restaurantRouter)
+
 app.use('/api/bookings', bookingRouter)
 
 //Global Error Handler
