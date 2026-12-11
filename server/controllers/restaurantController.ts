@@ -14,6 +14,7 @@ export const getRestaurants = async(req: Request, res: Response): Promise<void> 
         
         if(search){
             queryObj.$or = [
+                
                 {name:{$regex: search, $options: "i"}},
                 {tags:{$regex: search, $options: "i"}},
                 {location:{$regex: search, $options: "i"}},
