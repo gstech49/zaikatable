@@ -4,6 +4,8 @@ import { Response } from "express";
 import { AuthRequest } from "../middlewares/auth.js";
 import { Restaurant } from "../models/Restaurant.js";
 import { Booking } from "../models/Booking.js";
+import { parseBookingDate } from "../utils/parseBookingDate.js";
+import { reserveSlot } from "../utils/reserveSlot.js";
 
 // Create a new booking
 //POST /api/bookings
@@ -26,31 +28,44 @@ export const createBooking = async (req: AuthRequest, res: Response): Promise<vo
         res.status(400).json({message: "Reservations are not open for this restaurant yet"})
         return
     }
+     if(!restaurant.availableSlots.includes(time)){
+        res.status(400).json({message: "Selected time slot is not offered by this restaurant"})
+        return
+    }
+    const bookingDate = parseBookingDate(date)
+    if(!bookingDate){
+        res.status(400).json({message: "Date must be a valid date in YYYY-MM-DD format"})
+        return
+    }
+    const today = new Date()
+    today.setUTCHours(0, 0, 0, 0)
+    if(bookingDate < today){
+        res.status(400).json({message: "You cannot book a date in the past"})
+        return
+    }
     //Verfiy seat availability
     const requestedGuests = Number(guests)
-    const existingBookings = await Booking.find({
-        restaurant: restaurantId,
-        date: new Date(date),
-        time,
-        status: "confirmed"
-    })
-    const bookedSeats = existingBookings.reduce((sum, b)=>sum + b.guests, 0)
-    const totalSeats = restaurant.totalSeats || 20
-    const availableSeats = totalSeats - bookedSeats
-    if(requestedGuests > availableSeats){
-        res.status(400).json({message: `Unable to reserve. Only ${availableSeats} seats are available for this time slot.`})
-
+        if(!Number.isInteger(requestedGuests) || requestedGuests < 1){
+        res.status(400).json({message: "Guests must be a positive whole number"})
+        return
     }
-    const booking = await Booking.create({
-        user: req.user?._id,
-        restaurant: restaurantId,
-        date: new Date(date),
-        time,
-        guests: Number(guests),
-        occasion,
-        specialRequests,
-        status: "confirmed"
-    })
+    const booking = await reserveSlot(
+        {restaurant: restaurant.id, date: bookingDate, time},
+        requestedGuests,
+        restaurant.totalSeats || 20,
+        (session) => new Booking({
+            user: req.user?._id,
+            restaurant: restaurant.id,
+            date: bookingDate,
+            time,
+            guests: requestedGuests,
+            occasion,
+            specialRequests,
+            status: "confirmed"
+        }).save({session})
+    )
+  
+
     //Populate restaurant info before returning
     const populatedBooking = await booking.populate("restaurant", "name location image address")
     res.status(201).json(populatedBooking)
@@ -89,6 +104,10 @@ export const cancelBooking = async (req: AuthRequest, res: Response): Promise<vo
      //Verify user owns the booking
      if(booking.user.toString() !== req.user?._id.toString()){
          res.status(401).json({message: "Not authorized to cancel this booking"})
+         return
+     }
+    if(booking.status !== "confirmed"){
+         res.status(400).json({message: "Only confirmed bookings can be cancelled"})
          return
      }
      booking.status = "cancelled"

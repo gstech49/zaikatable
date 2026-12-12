@@ -3,6 +3,7 @@ import { AuthRequest } from "../middlewares/auth.js";
 import { Restaurant } from "../models/Restaurant.js";
 import {v2 as cloudinary} from "cloudinary"
 import { Booking } from "../models/Booking.js";
+import { reserveSlot } from "../utils/reserveSlot.js";
 
 //Helper function to upload buffer to Cloudinary
 const uploadToCloudinary = (fileBuffer: Buffer): Promise<{secure_url: string}>=>{
@@ -154,6 +155,8 @@ export const getOwnerBookings = async(req: AuthRequest, res: Response): Promise<
 
 //Update status of a booking
 // PUT /api/owner/bookings/:id/status
+//Update status of a booking
+// PUT /api/owner/bookings/:id/status
 export const updateBookingStatus = async(req: AuthRequest, res: Response): Promise<void> => {
    try{
        const {status} = req.body
@@ -170,6 +173,23 @@ export const updateBookingStatus = async(req: AuthRequest, res: Response): Promi
        const restaurant = await Restaurant.findById(booking.restaurant)
        if(!restaurant || restaurant.owner.toString() !== req.user?._id.toString()){
          res.status(401).json({message: "Not authorized to manage this booking."})
+         return
+       }
+       //Confirming claims seats, so it runs inside the slot transaction
+       if(status === "confirmed"){
+         const confirmed = await reserveSlot(
+           {restaurant: restaurant.id, date: booking.date, time: booking.time},
+           booking.guests,
+           restaurant.totalSeats || 20,
+           async (session) => {
+             const fresh = await Booking.findById(booking.id).session(session)
+             if(!fresh) throw new Error("Booking not found")
+             fresh.status = "confirmed"
+             return fresh.save({session})
+           },
+           booking.id
+         )
+         res.json(confirmed)
          return
        }
        booking.status = status
