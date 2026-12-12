@@ -4,10 +4,10 @@ import { Response } from "express";
 import { AuthRequest } from "../middlewares/auth.js";
 import { Restaurant } from "../models/Restaurant.js";
 import { Booking } from "../models/Booking.js";
+
 // Create a new booking
 //POST /api/bookings
 //@access Private
-
 export const createBooking = async (req: AuthRequest, res: Response): Promise<void> => {
    try{
        const {restaurantId, date, time, guests, occasion, specialRequests} = req.body
@@ -60,6 +60,7 @@ export const createBooking = async (req: AuthRequest, res: Response): Promise<vo
       res.status(400).json({message: error.message})
    }
 }
+
 
 //Get logged in user bookings
 //GET /api/bookings/my
