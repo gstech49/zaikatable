@@ -11,6 +11,7 @@ export const getAllRestaurants = async(req: AuthRequest, res: Response): Promise
       const restaurants = await Restaurant.find({})
       .populate("owner", "name email phone")
       .sort({createdAt: -1})
+      res.json(restaurants)
   }catch(error: any){
     console.error(error)
     res.status(400).json({message: error.message})
@@ -23,7 +24,7 @@ export const getAllRestaurants = async(req: AuthRequest, res: Response): Promise
 export const approveRestaurant = async(req: AuthRequest, res: Response): Promise<void> => {
   try{
       const {status} = req.body
-      if(!status || !["approved", "reject", "pending"].includes(status)){
+      if(!status || !["approved", "rejected", "pending"].includes(status)){
       res.status(400).json({message: "Please provide a valid approval status"})
       return
     }
