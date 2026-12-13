@@ -40,7 +40,7 @@ const seedData = async () => {
         const ownerUser = await User.create({
          name: "Marc Daboi",
          email: "owner@zaikatable.com",
-         password: userPassword,
+         password: ownerPassword,
          phone: "+1234568899",
          role: "owner"
        })
